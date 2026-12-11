@@ -11,6 +11,7 @@ import { CookieCart, CartProduct } from "lib/interfaces";
 import Cookies from "js-cookie";
 import client from "lib/sanity/client";
 import { useRouter } from "next/router";
+import { ClerkProvider } from "@clerk/nextjs";
 
 const cartItems = Cookies.get("_cart");
 
@@ -61,23 +62,25 @@ function MyApp({ Component, pageProps }: AppProps) {
   }, []);
 
   return (
-    <CartItemsContext.Provider
-      value={{
-        cart,
-        dispatch
-      }}
-    >
-      <CartVisibilityContext.Provider
+    <ClerkProvider {...pageProps}>
+      <CartItemsContext.Provider
         value={{
-          cartVisibility,
-          toggleCartVisibility
+          cart,
+          dispatch
         }}
       >
-        <PageLayout>
-          <Component {...pageProps} />
-        </PageLayout>
-      </CartVisibilityContext.Provider>
-    </CartItemsContext.Provider>
+        <CartVisibilityContext.Provider
+          value={{
+            cartVisibility,
+            toggleCartVisibility
+          }}
+        >
+          <PageLayout>
+            <Component {...pageProps} />
+          </PageLayout>
+        </CartVisibilityContext.Provider>
+      </CartItemsContext.Provider>
+    </ClerkProvider>
   );
 }
 

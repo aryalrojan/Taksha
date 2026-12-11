@@ -4,6 +4,12 @@ import { useContext } from "react";
 import CartItemsContext from "contexts/cartItemsContext";
 import CartVisibilityContext from "contexts/cartVisibilityContext";
 import { CartProduct } from "lib/interfaces";
+import {
+  Show,
+  SignInButton,
+  SignUpButton,
+  UserButton
+} from "@clerk/nextjs";
 
 const GitHubIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -61,7 +67,7 @@ const Header = () => {
               </li>
               <li>
                 <a 
-                  href="https://github.com/aryalrojan" 
+                  href="https://github.com/aryalrojan/Taksha" 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="text-stone-500 hover:text-stone-900 transition-colors"
@@ -71,6 +77,22 @@ const Header = () => {
                 </a>
               </li>
             </ul>
+
+            <Show when="signed-out">
+              <SignInButton>
+                <button className="text-stone-600 hover:text-stone-900 transition-colors text-sm font-medium">
+                  Sign In
+                </button>
+              </SignInButton>
+              <SignUpButton>
+                <button className="bg-stone-900 text-white px-3 py-1.5 rounded-md text-sm font-medium hover:bg-stone-700 transition-colors">
+                  Sign Up
+                </button>
+              </SignUpButton>
+            </Show>
+            <Show when="signed-in">
+              <UserButton />
+            </Show>
 
             {/* Cart */}
             <button 

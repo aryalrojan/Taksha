@@ -3,10 +3,17 @@ import { loadStripe, Stripe } from "@stripe/stripe-js";
 let stripePromise: Promise<Stripe | null>;
 
 const getStripe = () => {
-  if (!stripePromise) {
-    stripePromise = loadStripe(
-      process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""
+  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+
+  if (!publishableKey) {
+    console.error(
+      "Missing NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY. Set it in .env.local."
     );
+    return Promise.resolve(null);
+  }
+
+  if (!stripePromise) {
+    stripePromise = loadStripe(publishableKey);
   }
 
   return stripePromise;

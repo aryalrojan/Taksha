@@ -3,14 +3,23 @@ import { CartProduct } from "lib/interfaces";
 import urlFor from "lib/sanity/urlFor";
 import Stripe from "stripe";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "", {
-  apiVersion: "2022-08-01"
-});
-
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
+  const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+
+  if (!stripeSecretKey) {
+    res.status(500).json({
+      message: "Missing STRIPE_SECRET_KEY in environment variables."
+    });
+    return;
+  }
+
+  const stripe = new Stripe(stripeSecretKey, {
+    apiVersion: "2022-08-01"
+  });
+
   if (req.method === "POST") {
     try {
       console.log("req.body.items", req.body.items);

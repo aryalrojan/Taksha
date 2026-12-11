@@ -5,9 +5,14 @@ import ItemList from "./ItemList";
 import classNames from "classnames";
 import { CartProduct } from "lib/interfaces";
 import getStripe from "lib/stripe/getStripe";
+import { useAuth } from "@clerk/nextjs";
+import { useRouter } from "next/router";
 
 const Cart = () => {
   const [isRedirecting, setRedirecting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const { isSignedIn } = useAuth();
+  const router = useRouter();
   const { cart } = useContext(CartItemsContext);
   const { cartVisibility, toggleCartVisibility } = useContext(
     CartVisibilityContext
@@ -22,23 +27,74 @@ const Cart = () => {
     .toFixed(2);
 
   const handleCheckout = async () => {
+    if (!isSignedIn) {
+      setCheckoutError(null);
+      toggleCartVisibility();
+      await router.push(
+        `/sign-in?redirect_url=${encodeURIComponent(router.asPath)}`
+      );
+      return;
+    }
+
+    setCheckoutError(null);
     setRedirecting(true);
 
-    const stripe = await getStripe();
+    try {
+      const stripe = await getStripe();
 
-    const response = await fetch("/api/stripe", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ items: cart })
-    });
+      if (!stripe) {
+        setCheckoutError(
+          "Checkout is unavailable. Please set Stripe publishable key in .env.local."
+        );
+        return;
+      }
 
-    if (response?.status == 500) return;
+      const response = await fetch("/api/stripe", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ items: cart })
+      });
 
-    const data = await response.json();
+      if (!response.ok) {
+        if ([401, 403, 404].includes(response.status)) {
+          await router.push(
+            `/sign-in?redirect_url=${encodeURIComponent(router.asPath)}`
+          );
+          return;
+        }
 
-    stripe?.redirectToCheckout({ sessionId: data.id });
+        setCheckoutError(`Checkout failed. (Status ${response.status})`);
+        return;
+      }
+
+      const contentType = response.headers.get("content-type") ?? "";
+
+      if (!contentType.includes("application/json")) {
+        setCheckoutError("Checkout failed: invalid server response.");
+        return;
+      }
+
+      const data = await response.json();
+
+      if (!data?.id) {
+        setCheckoutError("Checkout failed: missing Stripe session.");
+        return;
+      }
+
+      const { error } = await stripe.redirectToCheckout({ sessionId: data.id });
+
+      if (error) {
+        setCheckoutError(error.message || "Stripe redirect failed.");
+        return;
+      }
+    } catch (error) {
+      console.error("Checkout error:", error);
+      setCheckoutError("Checkout failed. Please try again.");
+    } finally {
+      setRedirecting(false);
+    }
   };
 
   useEffect(() => {
@@ -100,6 +156,9 @@ const Cart = () => {
               >
                 {isRedirecting ? `Please wait...` : `Proceed to Checkout`}
               </button>
+              {checkoutError && (
+                <p className="text-red-300 text-xs mt-3">{checkoutError}</p>
+              )}
             </div>
           </div>
         ) : (
