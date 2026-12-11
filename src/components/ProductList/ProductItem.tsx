@@ -7,9 +7,10 @@ import classNames from "classnames";
 
 interface ProductItemProps {
   product: ProductSchema;
+  matchScore?: number;
 }
 
-const ProductItem: React.FC<ProductItemProps> = ({ product }) => {
+const ProductItem: React.FC<ProductItemProps> = ({ product, matchScore }) => {
   return (
     <div className={styles.productItem}>
       <Link href={`/product/${product.slug}`} className="relative w-full h-full">
@@ -42,6 +43,11 @@ const ProductItem: React.FC<ProductItemProps> = ({ product }) => {
               {product.on_sale && (
                 <span className="text-base text-red-600">
                   NOW ${product.sale_price}
+                </span>
+              )}
+              {matchScore !== undefined && (
+                <span className="text-xs text-gray-500 mt-1">
+                  {Math.round(matchScore * 100)}% match
                 </span>
               )}
             </div>

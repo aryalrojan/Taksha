@@ -13,12 +13,19 @@ import client from "lib/sanity/client";
 import classNames from "classnames";
 import MetaHead from "components/MetaHead";
 import CartVisibilityContext from "contexts/cartVisibilityContext";
+import allProductsQuery from "lib/sanity/queries/all_products";
+import {
+  getRecommendations,
+  Recommendation
+} from "lib/recommendations/contentBased";
+import ProductList from "components/ProductList/ProductList";
 
 interface ProductProps {
   product: ProductSchema;
+  recommendations: Recommendation[];
 }
 
-const Product: React.FC<ProductProps> = ({ product }) => {
+const Product: React.FC<ProductProps> = ({ product, recommendations }) => {
   const { toggleCartVisibility } = useContext(CartVisibilityContext);
   const { dispatch } = useContext(CartItemsContext);
 
@@ -93,6 +100,16 @@ const Product: React.FC<ProductProps> = ({ product }) => {
           </button>
         </div>
       </div>
+
+      {recommendations?.length > 0 && (
+        <section className="w-full mt-20">
+          <h2 className="main-heading text-center">You may also like</h2>
+          <ProductList
+            products={recommendations.map((r) => r.product)}
+            matchScores={recommendations.map((r) => r.score)}
+          />
+        </section>
+      )}
     </>
   );
 };
@@ -106,8 +123,12 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
     throw Error("Sorry, something went wrong.");
   }
 
+  // Content-based recommendations (TF-IDF + cosine similarity)
+  const allProducts: ProductSchema[] = await client.fetch(allProductsQuery);
+  const recommendations = getRecommendations(product, allProducts, 4);
+
   return {
-    props: { product },
+    props: { product, recommendations },
     revalidate: 100
   };
 };
