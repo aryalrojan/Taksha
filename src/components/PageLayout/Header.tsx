@@ -52,6 +52,14 @@ const Header = () => {
                 </Link>
               </li>
               <li>
+                <Link
+                  href="/bundle"
+                  className="text-stone-600 hover:text-stone-900 transition-colors text-sm font-medium"
+                >
+                  Budget Bundle
+                </Link>
+              </li>
+              <li>
                 <a 
                   href="https://github.com/aryalrojan" 
                   target="_blank" 
